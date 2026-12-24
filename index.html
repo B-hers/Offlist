@@ -1096,6 +1096,11 @@ function renderList(){
   };
   const focus = focusBlock();
   const useSec = view === "today" && !searching;
+  // Tri automatique : urgence d'abord (urgent, moyen, faible), puis du plus récent au plus vieux
+  const PR_RANK = { urgent: 0, moyen: 1, faible: 2 };
+  const sortTasks = arr => arr.slice().sort((a, b) =>
+    (PR_RANK[a.priority] ?? 1) - (PR_RANK[b.priority] ?? 1) ||
+    String(b.created_at || "").localeCompare(String(a.created_at || "")));
   let tabs = null;
   if (useSec && sections.length) {
     if (!sections.some(x => x.id === curSec)) curSec = (sections.find(x => x.name === "To Do") || sections[0]).id;
@@ -1103,10 +1108,10 @@ function renderList(){
     tabs = document.createElement("div"); tabs.className = "stabs"; tabs.setAttribute("role", "tablist");
     tabs.innerHTML = sections.map(sc => { const n = inSec(sc.id).length; return `<button role="tab" class="stab${sc.id === curSec ? " on" : ""}" data-sid="${sc.id}" aria-selected="${sc.id === curSec}" title="${esc(sc.name)}"><b class="lg">${esc(sc.name)}</b><b class="sm">${esc(shortSec(sc.name))}</b>${n ? ` <span>${n}</span>` : ""}</button>`; }).join("")
       + `<span class="grow"></span><button class="sbtn" id="secAdd" aria-label="Nouvelle section" title="Nouvelle section">${ic("plus", 16)}</button><button class="sbtn" id="secMore" aria-label="Options de la section" title="Options de la section">${ic("more", 18)}</button>`;
-    const mine = tFilter ? tasks : inSec(curSec);
-    ul.innerHTML = mine.length ? mine.map(taskLi).join("") : `<div class="empty"><b>Rien ici</b>${tFilter ? "" : "Glisse une tâche sur cet onglet avec ≡ pour l'y ranger."}</div>`;
+    const mine = sortTasks(tFilter ? tasks : inSec(curSec));
+    ul.innerHTML = mine.length ? mine.map(taskLi).join("") : `<div class="empty"><b>Rien ici</b>${tFilter ? "" : "Déplace une tâche ici depuis sa fiche ou par un glissement vers la gauche."}</div>`;
   } else ul.innerHTML = tasks.map(taskLi).join("");
-  ul.insertAdjacentHTML("beforeend", `<div class="foot">${canReorder() ? "Glisse ≡ pour réordonner, ou sur un onglet pour changer de section" : view === "today" && !searching ? "Retire les filtres et la recherche pour réordonner" : ""}<span class="mob"> · Glisse à droite pour terminer, à gauche pour passer à la section suivante</span></div>`);
+  ul.insertAdjacentHTML("beforeend", `<div class="foot">${view === "today" && !searching ? "Triées par urgence puis de la plus récente à la plus ancienne" : ""}<span class="mob"> · Glisse à droite pour terminer, à gauche pour changer de section</span></div>`);
   ul.classList.add("listp");
   if (view === "today" && !searching) {
     const bar = document.createElement("div"); bar.className = "lsearch";
@@ -2623,7 +2628,8 @@ async function uploadFile(t, file){
 }
 
 // ---------- Ordre manuel (sans casser l'urgence : on ne bouge qu'à l'intérieur d'un même niveau) ----------
-const canReorder = () => !searching && view === "today" && !fProject && !fWho && !fTag && !tFilter;
+// Le tri est automatique (urgence puis date), donc plus de réordonnancement manuel : le glissement terminer/section reste
+const canReorder = () => false;
 // Ordre affiché, avec la section de chaque tâche, envoyé tel quel au serveur
 function domOrder(ul){
   const items = []; let sec = view === "today" && sections.length ? (curSec || null) : null;
