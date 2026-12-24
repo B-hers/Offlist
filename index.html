@@ -38,7 +38,9 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
 header.top h1{font-size:28px;letter-spacing:-.02em;margin:0;font-weight:700}
 .sub{color:var(--muted);font-size:14px}
 .hright{display:flex;align-items:center;gap:8px}
-.hbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer}
+.hbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer}
+header.top .sub{white-space:nowrap}
+@media (max-width:600px){header.top{gap:8px}header.top .hright .hbtn .lbl{display:none}header.top .hright .hbtn{padding:8px 10px}}
 .avatar{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;flex:none}
 @media (min-width:980px){
   .app{display:grid;grid-template-columns:252px minmax(0,1fr);}
@@ -601,6 +603,27 @@ details.maccts>summary::-webkit-details-marker{display:none}
 @media (max-width:600px){.mmeta{flex-direction:column;gap:4px}.mmeta .march{padding-top:0}}
 /* Onglets du haut : marge de défilement pour ne jamais couper une puce en deux */
 nav.tabs{scroll-padding-right:16px;padding-right:4px}
+/* Bloc « À faire aujourd'hui » : en retard + du jour, en tête de la To Do */
+.focus{margin:0 0 14px;overflow:hidden}
+.focus .fhead{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--side);color:var(--ink);padding:11px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-bottom:1px solid var(--line)}
+.focus.col .fhead{border-bottom:0}
+.focus .ft{letter-spacing:-.01em}
+.focus .fn{font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.focus .flate{color:var(--late);background:var(--late-soft);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+.focus .fchev{margin-left:auto;color:var(--muted);transition:transform .18s}
+.focus.col .fchev{transform:rotate(-90deg)}
+.focus .fi{display:flex;align-items:center;gap:12px;padding:11px 14px;box-shadow:inset 0 -1px 0 var(--line);cursor:pointer}
+.focus .fi:last-child{box-shadow:none}
+.focus .fi.urg{box-shadow:inset 3px 0 0 var(--late),inset 0 -1px 0 var(--line)}
+.focus .fi.urg:last-child{box-shadow:inset 3px 0 0 var(--late)}
+@media (min-width:980px){.focus .fi:hover{background:var(--hover)}}
+.focus .fib{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.focus .fit{font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.focus .fid{font-size:12.5px;color:var(--muted)}
+.focus .fi.lt .fid{color:var(--late);font-weight:600}
+.focus .fid .u2{color:var(--late);font-weight:600}
+.focus .fid .late{color:var(--late);font-weight:600}
+.focus .fi .check{flex:none}
 
 /* ---------- Assistant Odoo ---------- */
 .hbtn.iab{display:inline-flex;align-items:center;gap:6px;color:var(--agent);border-color:var(--agent-soft);background:var(--agent-soft);font-weight:600}
@@ -865,7 +888,7 @@ function renderShell(){
     <aside class="side" id="side"></aside>
     <main class="main">
       <header class="top"><div><h1>Klaar</h1><div class="sub">${d}</div></div>
-        <div class="hright"><button class="hbtn iab" id="iaBtn" aria-label="Assistant Odoo">${ic("spark", 15)}Assistant</button><button class="hbtn" id="sumBtn">Résumé</button><button class="avatar mob" id="acctBtn" aria-label="Compte">${legacy() ? "?" : esc(initials())}</button></div></header>
+        <div class="hright"><button class="hbtn iab" id="iaBtn" aria-label="Assistant Odoo">${ic("spark", 15)}<span class="lbl">Assistant</span></button><button class="hbtn" id="sumBtn" aria-label="Résumé du jour">${ic("info", 15)}<span class="lbl">Résumé</span></button><button class="avatar mob" id="acctBtn" aria-label="Compte">${legacy() ? "?" : esc(initials())}</button></div></header>
       <div id="banner"></div>
       <div id="addZone" class="desk">
         <form class="add" id="add"><input id="new" placeholder="Nouvelle tâche…" enterkeyhint="done" autocomplete="off">
@@ -919,6 +942,7 @@ function renderBanner(){
 
 // ---------- Navigation ----------
 const VIEWS = { today:"To Do", mail:"Mail", done:"Fait récemment", search:"Rechercher" };
+const TAB_SHORT = { today:"To Do", mail:"Mail", done:"Fait", search:"Rechercher" };
 // Icônes vectorielles cohérentes (trait 1.75, couleur du texte)
 const IC = {
   todo:'<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
@@ -990,7 +1014,7 @@ function renderSide(){
 }
 function renderTabs(){
   const cur = searching ? "search" : view;
-  $("#tabs").innerHTML = ["today","mail","done","search"].map(k => `<button data-v="${k}" class="${cur===k?"on":""}">${k === "search" ? ic("search", 15) : ""}${k === "search" ? `<span class="sr">${VIEWS[k]}</span>` : VIEWS[k]}${viewBadge(k)}</button>`).join("");
+  $("#tabs").innerHTML = ["today","mail","done","search"].map(k => `<button data-v="${k}" class="${cur===k?"on":""}">${k === "search" ? ic("search", 15) : ""}${k === "search" ? `<span class="sr">${VIEWS[k]}</span>` : TAB_SHORT[k]}${viewBadge(k)}</button>`).join("");
   $$("#tabs button").forEach(b => b.onclick = () => setView(b.dataset.v));
   const box = $("#pfilter");
   if (view === "mail" && !searching) { box.innerHTML = ""; return; }
@@ -1070,6 +1094,7 @@ function renderList(){
         <div class="body"><div class="title">${esc(t.title)}</div>${meta.length?`<div class="meta">${meta.map(m=>`<span>${m}</span>`).join("")}</div>`:""}</div>
         <button class="check" aria-label="${t.status==="done"?"Rouvrir":"Marquer comme fait"}" title="${t.status==="done"?"Rouvrir":"Done"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>${open && canReorder() ? `<span class="grip" role="button" aria-label="Glisser pour déplacer" title="Glisser pour déplacer"><i></i><i></i></span>` : ""}</div></li>`;
   };
+  const focus = focusBlock();
   const useSec = view === "today" && !searching;
   let tabs = null;
   if (useSec && sections.length) {
@@ -1088,6 +1113,7 @@ function renderList(){
     bar.innerHTML = `<span class="lsi" aria-hidden="true">${ic("search", 15)}</span><input id="tq" type="search" placeholder="Rechercher dans la To Do" value="${esc(tFilter)}" autocomplete="off" aria-label="Rechercher dans la To Do">${tFilter ? `<button type="button" class="lsx" aria-label="Effacer">✕</button>` : ""}`;
     if (tabs) $("#content").prepend(tabs);
     $("#content").prepend(bar);
+    if (focus) { $("#content").prepend(focus); wireFocus(focus); }
     if (tabs) {
       tabs.querySelectorAll(".stab").forEach(b => b.onclick = () => { curSec = b.dataset.sid; store.set("todo_sec", curSec); renderList(); });
       $("#secAdd").onclick = () => openSection(null);
@@ -1104,6 +1130,39 @@ function renderList(){
     li.querySelector(".body").onclick = () => { if (li.dataset.dragged) { delete li.dataset.dragged; return; } openEdit(t); };
     if (t.status === "open") swipe(li, t);
     if (t.status === "open" && canReorder()) longDrag(li);
+  });
+}
+
+// Bloc « À faire aujourd'hui » : les tâches en retard et dues ce jour, toutes sections confondues, remontées en tête
+function focusBlock(){
+  if (view !== "today" || searching || tFilter) return null;
+  const t0 = todayISO(0);
+  const items = tasks.filter(t => t.status === "open" && t.due_date && t.due_date <= t0)
+    .sort((a, b) => a.due_date < b.due_date ? -1 : a.due_date > b.due_date ? 1 : (a.priority === "urgent" ? -1 : 1));
+  if (!items.length) return null;
+  const nLate = items.filter(t => t.due_date < t0).length;
+  const col = store.get("todo_focus_col") === "1";
+  const el = document.createElement("section");
+  el.className = "focus listp" + (col ? " col" : "");
+  el.innerHTML = `<button class="fhead" aria-expanded="${!col}"><span class="ft">À faire aujourd'hui</span><span class="fn">${items.length}</span>${nLate ? `<span class="flate">${nLate} en retard</span>` : ""}<span class="fchev" aria-hidden="true">${ic("chev", 18)}</span></button>
+    <div class="fitems"${col ? " hidden" : ""}>${items.map(t => {
+      const late = t.due_date < t0, urg = t.priority === "urgent";
+      const tag = late ? fmtDue(t.due_date) : urg ? `<span class="u2">Urgent</span>` : "Aujourd'hui";
+      return `<div class="fi${urg ? " urg" : ""}${late ? " lt" : ""}" data-id="${esc(t.id)}"><button class="check" aria-label="Marquer comme fait" title="Done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="fib"><span class="fit">${esc(t.title)}</span><span class="fid">${tag}</span></span></div>`;
+    }).join("")}</div>`;
+  return el;
+}
+function wireFocus(el){
+  el.querySelector(".fhead").onclick = () => {
+    const col = !el.classList.contains("col");
+    el.classList.toggle("col", col); el.querySelector(".fitems").hidden = col;
+    el.querySelector(".fhead").setAttribute("aria-expanded", String(!col));
+    store.set("todo_focus_col", col ? "1" : "0");
+  };
+  el.querySelectorAll(".fi[data-id]").forEach(fi => {
+    const t = tasks.find(x => x.id === fi.dataset.id); if (!t) return;
+    fi.querySelector(".check").onclick = e => { e.stopPropagation(); complete(t); };
+    fi.querySelector(".fib").onclick = () => openEdit(t);
   });
 }
 
