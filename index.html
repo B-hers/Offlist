@@ -1096,10 +1096,12 @@ function renderList(){
   };
   const focus = focusBlock();
   const useSec = view === "today" && !searching;
-  // Tri automatique : urgence d'abord (urgent, moyen, faible), puis du plus récent au plus vieux
+  // Tri : urgence d'abord (urgent, moyen, faible), puis par position. La position vaut par défaut la date d'ajout
+  // (plus récent en premier) ; un déplacement manuel réécrit la position et prime donc sur cet ordre.
   const PR_RANK = { urgent: 0, moyen: 1, faible: 2 };
   const sortTasks = arr => arr.slice().sort((a, b) =>
     (PR_RANK[a.priority] ?? 1) - (PR_RANK[b.priority] ?? 1) ||
+    (a.position ?? 0) - (b.position ?? 0) ||
     String(b.created_at || "").localeCompare(String(a.created_at || "")));
   let tabs = null;
   if (useSec && sections.length) {
@@ -1111,7 +1113,7 @@ function renderList(){
     const mine = sortTasks(tFilter ? tasks : inSec(curSec));
     ul.innerHTML = mine.length ? mine.map(taskLi).join("") : `<div class="empty"><b>Rien ici</b>${tFilter ? "" : "Déplace une tâche ici depuis sa fiche ou par un glissement vers la gauche."}</div>`;
   } else ul.innerHTML = tasks.map(taskLi).join("");
-  ul.insertAdjacentHTML("beforeend", `<div class="foot">${view === "today" && !searching ? "Triées par urgence puis de la plus récente à la plus ancienne" : ""}<span class="mob"> · Glisse à droite pour terminer, à gauche pour changer de section</span></div>`);
+  ul.insertAdjacentHTML("beforeend", `<div class="foot">${canReorder() ? "Urgentes d'abord, puis de la plus récente à la plus ancienne. Glisse ≡ pour forcer un ordre, ou sur un onglet pour changer de section" : view === "today" && !searching ? "Retire les filtres et la recherche pour réordonner" : ""}<span class="mob"> · Glisse à droite pour terminer, à gauche pour passer à la section suivante</span></div>`);
   ul.classList.add("listp");
   if (view === "today" && !searching) {
     const bar = document.createElement("div"); bar.className = "lsearch";
@@ -2628,8 +2630,8 @@ async function uploadFile(t, file){
 }
 
 // ---------- Ordre manuel (sans casser l'urgence : on ne bouge qu'à l'intérieur d'un même niveau) ----------
-// Le tri est automatique (urgence puis date), donc plus de réordonnancement manuel : le glissement terminer/section reste
-const canReorder = () => false;
+// Réordonnancement manuel possible dans la liste principale (hors filtre/recherche) : il réécrit la position et prime sur l'ordre par date
+const canReorder = () => !searching && view === "today" && !fProject && !fWho && !fTag && !tFilter;
 // Ordre affiché, avec la section de chaque tâche, envoyé tel quel au serveur
 function domOrder(ul){
   const items = []; let sec = view === "today" && sections.length ? (curSec || null) : null;
